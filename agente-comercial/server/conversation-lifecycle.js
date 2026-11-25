@@ -1,3 +1,4 @@
+import {isSaleReason,openDeal} from '../shared/sale-reason.js';
 import crypto from 'node:crypto';
 import {companyOf,validateClosureReasons,recordClosureReasons,systemReason,SYSTEM_REASONS} from './closure-reasons.js';
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
@@ -14,6 +15,7 @@ export async function setConversationClosed(store,phone,closed,user,jobs={},expe
   const {rows:[row]}=await tx.pool.query('SELECT data FROM leads WHERE connection_id=$1 AND phone=$2 FOR UPDATE',[store.connectionId,phone]);if(!row)throw fail('Contato não encontrado.',404);if(expectedTicketId&&String(row.data.ticketId)!==String(expectedTicketId))throw fail('O chamado mudou. Atualize a tela antes de continuar.',409);
   if((row.data.conversationClosed===true)===closed)return row.data;
   const reasons=closed?await validateClosureReasons(tx.pool,await companyOf(tx.pool,store.connectionId),reasonIds):[];
+  if(closed&&openDeal(row.data)&&reasons.some(r=>isSaleReason(r.name)))throw fail('Registre a venda no CRM (com o valor) antes de finalizar como “'+reasons.find(r=>isSaleReason(r.name)).name+'”.',409);
   const at=new Date().toISOString(),patch={conversationClosed:closed,humanControlId:crypto.randomUUID(),...(closed?{conversationClosedAt:at,conversationClosedBy:user.id,conversationClosedByName:user.name||user.email}:{conversationReopenedAt:at,conversationReopenedBy:user.id,conversationClosedReasonNames:false})};
   if(!closed){await clearNoResponseTag(tx,phone,row.data);patch.conversationClosedNote=false;patch.conversationClosureAdId=false;}
   if(closed){

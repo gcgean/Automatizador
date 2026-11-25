@@ -4,13 +4,14 @@ import {Search,X,Plus,Check,Sparkles} from 'lucide-react';
 import {request} from './account.jsx';
 import './closure-reasons.css';
 import {closureReportCsv} from '../shared/closure-report.js';
+import {isSaleReason} from '../shared/sale-reason.js';
 
 const plain=text=>String(text||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 
 // Janela aberta ao clicar em Finalizar: pesquisar e adicionar um ou mais motivos,
 // e cadastrar um motivo novo depois que a IA confere que ele não repete um existente.
-export function ClosurePanel({busy,onCancel,onConfirm,canCreate=true}){
- const [note,setNote]=useState('');
+export function ClosurePanel({busy,onCancel,onConfirm,canCreate=true,deal=null,onSale=null}){
+ const [note,setNote]=useState(''),[saleValue,setSaleValue]=useState(deal?.value>0?String(deal.value):'');
  const [data,setData]=useState(null),[chosen,setChosen]=useState([]),[query,setQuery]=useState(''),[error,setError]=useState(''),[checking,setChecking]=useState(false),[check,setCheck]=useState(null),[creating,setCreating]=useState(false),search=useRef(null);
  useEffect(()=>{let active=true;request('/closure-reasons').then(d=>{if(active)setData(d);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[]);
  useEffect(()=>{search.current?.focus();const key=e=>{if(e.key==='Escape')onCancel();};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
@@ -27,6 +28,8 @@ export function ClosurePanel({busy,onCancel,onConfirm,canCreate=true}){
   catch(e){setError(e.message);}finally{setChecking(false);}
  }
  const missing=!!data?.required&&!chosen.length;
+ const saleNeeded=!!deal&&!!onSale&&picked.some(r=>isSaleReason(r.name)),saleOk=!saleNeeded||(saleValue!==''&&Number(saleValue)>=0);
+ async function confirm(){if(saleNeeded){if(!(await onSale(Number(saleValue))))return;}onConfirm(chosen,note);}
  return createPortal(<div className="closure-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onCancel();}}>
   <div className="closure-modal" role="dialog" aria-modal="true" aria-labelledby="closure-modal-title">
    <div className="closure-modal-head"><div><h2 id="closure-modal-title">Finalizar atendimento</h2><p>Informe o motivo do encerramento{data?.required?' (obrigatório)':''}. Você pode adicionar mais de um.</p></div><button type="button" className="icon-button" aria-label="Fechar" onClick={onCancel}><X size={18}/></button></div>
@@ -40,8 +43,9 @@ export function ClosurePanel({busy,onCancel,onConfirm,canCreate=true}){
    {canCreate&&data&&<div className="closure-new"><button type="button" className="secondary" disabled={checking} onClick={()=>{if(term&&!exact)createReason();else{setCreating(true);setCheck(null);search.current?.focus();}}}><Plus size={15}/>{checking?'Conferindo com a IA…':'Cadastrar novo motivo'}</button>{creating&&!term&&<span>Digite o nome no campo acima. A IA confere se já existe um motivo com o mesmo sentido.</span>}</div>}
    {check?.kind==='duplicate'&&<div className="closure-check duplicate" role="status">Já existe um motivo com o mesmo sentido: <strong>{check.reason.name}</strong>{check.how==='ia'?' (conferido pela IA)':''}.{check.reason.active!==false?<button type="button" onClick={()=>add(check.reason.id)}>Usar este</button>:<span> Ele está desativado; peça a um administrador para reativar.</span>}</div>}
    {check?.kind==='created'&&<div className="closure-check created" role="status"><Check size={14}/>Motivo <strong>{check.name}</strong> cadastrado{check.aiChecked?' e conferido pela IA':''} e adicionado.</div>}
+   {saleNeeded&&<div className="closure-sale" role="group" aria-label="Registrar venda"><strong>Registrar a venda no CRM</strong><p>Este motivo indica venda. Informe o valor para marcar o negócio #{deal.id} como ganho no CRM antes de finalizar.</p><label>Valor da venda (R$)<input type="number" min={0} step="0.01" required value={saleValue} disabled={busy} onChange={e=>setSaleValue(e.target.value)}/></label></div>}
    <label className="closure-note-field">Observação da finalização <span>Opcional · visível à equipe autorizada e nos relatórios</span><textarea aria-label="Observação da finalização" value={note} maxLength={2000} disabled={busy} rows={3} placeholder="Ex.: faltou um recurso, achou caro, escolheu concorrente, não compareceu ou precisa de ajuda no teste." onChange={e=>setNote(e.target.value)}/><small>{note.length}/2000 · Registre o que foi informado; diferencie uma hipótese sua de uma fala do cliente.</small></label>
-   <div className="closure-modal-foot"><button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancelar</button><button type="button" disabled={busy||!data||missing} title={missing?'Adicione ao menos um motivo':''} onClick={()=>onConfirm(chosen,note)}>Finalizar{chosen.length?' com '+chosen.length+' motivo'+(chosen.length>1?'s':''):''}</button></div>
+   <div className="closure-modal-foot"><button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancelar</button><button type="button" disabled={busy||!data||missing||!saleOk} title={missing?'Adicione ao menos um motivo':!saleOk?'Informe o valor da venda':''} onClick={confirm}>{saleNeeded?'Registrar venda e finalizar':'Finalizar'}{chosen.length?' com '+chosen.length+' motivo'+(chosen.length>1?'s':''):''}</button></div>
   </div>
  </div>,document.body);
 }

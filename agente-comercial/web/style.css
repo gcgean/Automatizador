@@ -68,3 +68,5 @@
 .reengagement-panel{padding:14px 18px;background:#eef5ff;border-top:1px solid #c5d8f0;color:#193759}.reengagement-panel p{margin:6px 0 12px}.reengagement-preview .check-line{display:flex;align-items:flex-start;gap:8px;margin:12px 0}
 
 .cancellation-banner{background:#fff4df;color:#805500;border-color:#e8c889}
+
+.deal-quickbar{border-bottom:1px solid var(--ui-border,#e2e8f0);background:var(--ui-surface,#fff);padding:6px 14px;display:grid;gap:6px;font-size:13px}.deal-quickbar-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.deal-quickbar-row span{flex:1;min-width:180px;color:var(--ui-muted,#64748b)}.deal-quickbar button{padding:5px 12px;font-size:13px}.deal-quickbar .deal-won{background:#16a34a;border-color:#16a34a;color:#fff}.deal-quickbar-form{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.deal-quickbar-form label{display:grid;gap:3px;font-size:12px;flex:1;min-width:180px}
