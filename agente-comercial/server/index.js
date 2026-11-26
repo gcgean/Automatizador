@@ -45,6 +45,7 @@ import {MetaConversions} from './meta-conversions.js';
 import {TextImprover} from './text-improver.js';
 import {HumanFollowup} from './human-followup.js';
 import {PresentationAlerts} from './presentation-alerts.js';
+import {DailyBrief} from './daily-brief.js';
 import {Prospecting} from './prospecting.js';
 import {CallingService} from './calling.js';
 import {MediaService} from './media.js';
@@ -146,6 +147,7 @@ export function createApp({config, agent, store:rootStore, inbox:baseInbox, auth
       if (auth && req.method === 'POST' && !auth.sameOrigin(req)) return send(res,403,'Origem da solicitação inválida.');
       const administrator=!auth||currentUser?.role==='admin';
       const companyId=currentUser?.company_id||'default';
+      if(url.pathname==='/brief'||url.pathname.startsWith('/brief/')){if(!currentUser||!registry?.brief)return send(res,401,'unauthorized');return registry.brief.handlePanel(req,res,url,readBody,send,currentUser);}
       if(url.pathname.startsWith('/prospecting/')){if(!currentUser||!registry?.prospecting)return send(res,401,'unauthorized');return registry.prospecting.handlePanel(req,res,url,readBody,send,currentUser);}
       if(url.pathname==='/demonstrations'||url.pathname.startsWith('/demonstrations/')){
         if(!currentUser||!registry?.demonstrations)return send(res,401,'unauthorized');
@@ -725,6 +727,8 @@ async function main() {
   if(humanFollowup)await humanFollowup.init();
   const presentationAlerts=registry&&!config.panelOnly?new PresentationAlerts(store):null;
   if(presentationAlerts)await presentationAlerts.init();
+  if(registry){registry.brief=new DailyBrief(store,config,{reengagement});await registry.brief.init();}
+  const briefTimer=registry?.brief&&!config.panelOnly?setInterval(()=>registry.brief.tick(),60000):null;
   const presentationTimer=presentationAlerts?setInterval(()=>presentationAlerts.tick().catch(()=>console.error('[apresentações] Falha na varredura.')),60000):null;
   const humanFollowupTimer=humanFollowup?setInterval(()=>humanFollowup.tick().catch(()=>console.error('[acompanhamento humano] Falha na varredura.')),300000):null;
   const supportTimer=supportAssist?setInterval(()=>supportAssist.tick().catch(()=>console.error('[apoio] Falha na varredura.')),60000):null;
@@ -743,7 +747,7 @@ async function main() {
     if (!config.sellerNumbers.length) console.warn('VENDEDOR_WHATSAPP vazio: os leads encaminhados ficam só em data/leads.json.');
   });
   let stopping=false;
-  const shutdown=()=>{if(stopping)return;stopping=true;clearInterval(demonstrationTimer);clearInterval(growthTimer);clearInterval(supportTimer);clearInterval(humanFollowupTimer);clearInterval(presentationTimer);clearInterval(pushTimer);clearInterval(youtubeTimer);clearInterval(metaTimer);clearInterval(callingTimer);clearInterval(learningTimer);clearTimeout(firstLearning);server.close(async()=>{await supportAssist?.close();await reminders?.close();if(registry)await registry.drain();else await inbox.drain();await registry?.demonstrations?.running;await registry?.growth?.running;await registry?.push?.running;await meta?.running;await simulation?.close();await crm?.close();await cadence?.close();await store.monitor?.close();await store.close?.();process.exit(0);});};
+  const shutdown=()=>{if(stopping)return;stopping=true;clearInterval(demonstrationTimer);clearInterval(growthTimer);clearInterval(supportTimer);clearInterval(humanFollowupTimer);clearInterval(presentationTimer);clearInterval(briefTimer);clearInterval(pushTimer);clearInterval(youtubeTimer);clearInterval(metaTimer);clearInterval(callingTimer);clearInterval(learningTimer);clearTimeout(firstLearning);server.close(async()=>{await supportAssist?.close();await reminders?.close();if(registry)await registry.drain();else await inbox.drain();await registry?.demonstrations?.running;await registry?.growth?.running;await registry?.push?.running;await meta?.running;await simulation?.close();await crm?.close();await cadence?.close();await store.monitor?.close();await store.close?.();process.exit(0);});};
   process.on('SIGTERM',shutdown);
   process.on('SIGINT',shutdown);
 }

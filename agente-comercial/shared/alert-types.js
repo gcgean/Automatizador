@@ -16,6 +16,7 @@ export const ALERT_TYPES=[
  {id:'sales_priority',group:'Gestão',label:'Cliente pediu atendimento humano',hint:'Pedido urgente para falar com uma pessoa.',seller:false,manager:true,telegram:'Um cliente pediu atendimento humano agora. Abra o painel para assumir.'},
  {id:'sales_overdue',group:'Gestão',label:'Prazo comercial vencido',hint:'Pedido de atendimento humano passou do prazo.',seller:false,manager:true,telegram:'Um atendimento comercial ultrapassou o prazo. Abra o painel para conferir.'},
  {id:'lead_discarded',group:'Gestão',label:'Lead descartado pela HELENA',hint:'Contato fora do perfil ou do assunto foi descartado.',seller:false,manager:false,optIn:true,telegram:'A HELENA descartou um contato como lead não qualificado. Abra para conferir se concorda.'},
+ {id:'daily_brief',group:'Gestão',label:'Resumo do dia (7h)',hint:'Dias úteis às 7h: atendimentos da madrugada, apresentações, vendas e o que espera aprovação.',seller:false,manager:true,telegram:'Seu resumo do dia está pronto. Abra o painel para ver.'},
  {id:'page_request',group:'Gestão',label:'Página que falta no site',hint:'A HELENA não encontrou página para a necessidade do cliente.',seller:false,manager:true,telegram:null},
 ];
 export const ALERT_IDS=ALERT_TYPES.map(a=>a.id);
