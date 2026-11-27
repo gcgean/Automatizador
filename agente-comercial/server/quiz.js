@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import {OFFICIAL_COMMAND_PAGES} from './official-commercial-pages.js';
 import {slugOf} from './command-prices.js';
+import {annualSaving} from './price-catalog.js';
 import {QUIZ_SEGMENTS,QUIZ_BLOCKED,QUIZ_GENERAL_ORDER,CONTADOR_PACKS} from './quiz-segments.js';
 
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
@@ -100,7 +101,7 @@ export class CommercialQuiz{
   const seats=p=>Number(/(\d+)\s+acessos?/.exec(p.limits||'')?.[1]||0);
   const plan=section.plans.find(p=>seats(p)>=need)||section.plans.at(-1);
   const included=(/Todos os planos incluem:\s*([^\n]+)/.exec(section.details||'')?.[1]||'').replace(/\.$/,'').split(/;\s*/).filter(Boolean).slice(0,6);
-  return {kind:'plan',segment,segmentName:name,qualified,priority,plan:{name:plan.name,monthly:plan.monthly,annualMonthly:plan.annualMonthly,annualTotal:plan.annualTotal,saving:plan.saving,limits:plan.limits},others:section.plans.filter(p=>p!==plan).map(p=>({name:p.name,monthly:p.monthly})),included,note:need>10?'Mais de 10 pessoas ao mesmo tempo: fale com a equipe para ajustar os acessos.':'',value:money(plan.monthly),salesUrl,cta:'Testar 7 dias grátis',trialNote:'7 dias grátis em todos os planos. Mensal sem fidelidade; certificado digital A1 grátis no anual.'};
+  return {kind:'plan',segment,segmentName:name,qualified,priority,plan:{name:plan.name,monthly:plan.monthly,annualMonthly:plan.annualMonthly,annualTotal:plan.annualTotal,saving:plan.saving,annualSaving:annualSaving(plan),limits:plan.limits},others:section.plans.filter(p=>p!==plan).map(p=>({name:p.name,monthly:p.monthly})),included,note:need>10?'Mais de 10 pessoas ao mesmo tempo: fale com a equipe para ajustar os acessos.':'',value:money(plan.monthly),salesUrl,cta:'Testar 7 dias grátis',trialNote:'7 dias grátis em todos os planos. Mensal sem fidelidade; certificado digital A1 grátis no anual.'};
  }
  async submit(body){
   const c=await this.connection(),{quiz,segment,answers,origin}=this.validate(body);
@@ -182,6 +183,7 @@ h1{font-size:26px;line-height:1.2;margin:0 0 8px}h2{font-size:21px;line-height:1
 .card{background:#fff;border-radius:16px;padding:20px;border:1px solid #e3ddd0;margin-bottom:14px}.tag{display:inline-block;font-size:13px;background:#e4f2ec;color:#1f5e48;border-radius:20px;padding:3px 10px;margin-bottom:10px}
 .price{font-size:30px;font-weight:700;margin:4px 0}.price small{font-size:16px;font-weight:400}.muted{color:#5b7377;font-size:14px;margin:4px 0}
 ul.inc{padding-left:20px;margin:12px 0 0}ul.inc li{margin:4px 0}.btn{display:block;text-align:center;text-decoration:none;padding:16px;border-radius:12px;font-weight:600;margin:10px 0 0;font-size:17px}
-.btn.primary{background:#1f7a5a;color:#fff}.btn.secondary{background:#fff;color:#142f35;border:1.5px solid #142f35}.site-link{display:block;text-align:center;font-size:12px;color:#7a8b8e;margin:14px 0 4px}.note{background:#fff7e0;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.btn.primary{background:#1f7a5a;color:#fff}.btn.secondary{background:#fff;color:#142f35;border:1.5px solid #142f35}.site-link{display:block;text-align:center;font-size:12px;color:#7a8b8e;margin:14px 0 4px}.cert{margin:2px 0;color:#1f7a5a;font-weight:600;font-size:14px}.save{display:inline-block;margin:6px 0 2px;background:#e5f0ff;color:#0058c4;border-radius:20px;padding:4px 10px;font-size:14px}
+.note{background:#fff7e0;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
 .err{color:#a3261b}footer{font-size:13px;color:#5b7377;text-align:center;padding-top:20px}
 @media(max-width:380px){.options.grid{grid-template-columns:1fr}h1{font-size:23px}}`;

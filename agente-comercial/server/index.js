@@ -4,6 +4,8 @@ import {Demonstrations} from './demonstrations.js';
 import fsPromises from 'node:fs/promises';
 import {SupportAssist} from './support-assist.js';
 import {CommercialGrowth} from './commercial-growth.js';
+import {priceCatalog} from './price-catalog.js';
+import {printPage,PagePictures} from './price-print.js';
 import {ServerMonitor} from './server-monitor.js';
 import {telemetry,accumulate,routeLabel} from './telemetry.js';
 import {listAttendances,ticketHistory,listDepartments,saveDepartment,transferTicket} from './tickets.js';
@@ -94,6 +96,7 @@ export function createApp({config, agent, store:rootStore, inbox:baseInbox, auth
 
       if(req.method==='GET'&&url.pathname==='/commercial-page.js'){const script=await fsPromises.readFile(new URL('./commercial-page-client.js',import.meta.url));res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff'});return res.end(script);}
       // Quiz público das páginas de anúncio: /quiz (geral) e /quiz/<segmento>.
+      if(req.method==='GET'&&url.pathname==='/price-print.js'){const script=await fsPromises.readFile(new URL('./price-print-client.js',import.meta.url));res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'no-cache'});return res.end(script);}
       if(req.method==='GET'&&url.pathname==='/quiz.js'){const script=await fsPromises.readFile(new URL('./quiz-client.js',import.meta.url));res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'no-cache'});return res.end(script);}
       const quizPage=url.pathname.match(/^\/quiz(?:\/([a-z][a-z0-9-]{0,49}))?\/?$/);
       if(quizPage&&growth?.quiz&&(['respostas','clique'].includes(quizPage[1])?req.method==='POST':req.method==='GET')){
@@ -160,6 +163,17 @@ export function createApp({config, agent, store:rootStore, inbox:baseInbox, auth
       if (auth && req.method === 'POST' && !auth.sameOrigin(req)) return send(res,403,'Origem da solicitação inválida.');
       const administrator=!auth||currentUser?.role==='admin';
       const companyId=currentUser?.company_id||'default';
+      // Catálogo de preços dos vendedores (operação Command): mesma tabela oficial da HELENA.
+      if(url.pathname==='/price-catalog'&&req.method==='GET'){if(!currentUser||!registry?.growth)return send(res,401,'unauthorized');if(companyId!=='default'||!can(currentUser,'conversations.view'))return send(res,403,'Sem acesso ao catálogo.');return send(res,200,priceCatalog(registry.growth.prices,config.publicUrl));}
+      // Proposta (um produto) ou tabela completa para imprimir ou salvar em PDF, no visual das páginas.
+      if(url.pathname==='/price-catalog/print'&&req.method==='GET'){
+        if(!currentUser||!registry?.growth)return send(res,401,'Entre no painel para gerar o PDF.');if(companyId!=='default'||!can(currentUser,'conversations.view'))return send(res,403,'Sem acesso ao catálogo.');
+        const id=url.searchParams.get('id')||'';if(id&&!/^[a-z0-9-]{1,50}$/.test(id))return send(res,400,'Produto inválido.');
+        const catalog=priceCatalog(registry.growth.prices,config.publicUrl),item=id?catalog.items.find(i=>i.id===id):null;if(id&&!item)return send(res,404,'Produto não encontrado.');
+        registry.growth.pagePictures??=new PagePictures();const pictures=await registry.growth.pagePictures.get(item?item.salesUrl:'https://commandweb.net/segmentos');
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://commandweb.net; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});
+        return res.end(printPage(catalog,{id,pictures,seller:currentUser.name||''}));
+      }
       if(url.pathname==='/brief'||url.pathname.startsWith('/brief/')){if(!currentUser||!registry?.brief)return send(res,401,'unauthorized');return registry.brief.handlePanel(req,res,url,readBody,send,currentUser);}
       if(url.pathname.startsWith('/prospecting/')){if(!currentUser||!registry?.prospecting)return send(res,401,'unauthorized');return registry.prospecting.handlePanel(req,res,url,readBody,send,currentUser);}
       if(url.pathname==='/demonstrations'||url.pathname.startsWith('/demonstrations/')){

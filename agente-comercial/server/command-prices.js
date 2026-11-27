@@ -5,8 +5,19 @@ const REFRESH_MS=30*60000,STALE_MS=24*3600000;
 const money='R\\$ ?[\\d.]+,\\d{2}';
 const PLAN=new RegExp('^• \\*(.+?)\\*: ('+money+')/mês[^\\n]*\\n\\s*Anual: ('+money+') de uma vez \\(('+money+')/mês([^)]*)\\)[^\\n]*(?:\\n\\s*Limites: ([^\\n]+))?','gm');
 
+// Pagamentos no balcão dos produtos com caixa (condições comerciais confirmadas pelo dono em 27/11/2026;
+// a tabela oficial ainda dizia "PIX e maquininha integrados" como incluso em todos os planos).
+// No anual, a primeira integração de cada tipo é grátis; as demais pagam o valor normal do adicional.
+export const PAYMENT_OPTIONS=[
+ {name:'Integração com PIX',monthly:'R$ 19,90/mês',annual:'1ª grátis; demais R$ 19,90/mês'},
+ {name:'Integração com maquininha',monthly:'R$ 35,90/mês',annual:'1ª grátis; demais R$ 35,90/mês'},
+ {name:'TEF',monthly:'R$ 99,90/mês',annual:'R$ 89,90/mês'}];
+const EXTRA_COSTS_LINE='Migração de dados do sistema anterior é cobrada à parte. Implantação assistida presencial é cobrada à parte.';
+const PIX_LINE='Integração com PIX (opcional): R$ 19,90/mês no plano mensal; no plano anual, a primeira é grátis e as demais R$ 19,90/mês.';
+const PAYMENTS_LINE='Pagamentos no balcão (opcionais, cada integração por mês): integração com PIX R$ 19,90 e com maquininha R$ 35,90 no plano mensal; no plano anual, a primeira integração de cada tipo é grátis e as demais pagam o valor normal (PIX R$ 19,90, maquininha R$ 35,90). TEF R$ 99,90/mês no mensal ou R$ 89,90/mês no anual.';
 export function parsePrices(text){
- const s=String(text||'').replace(/\r\n/g,'\n');
+ // O assistente de IA é ilimitado em todos os planos (confirmado pelo dono em 27/11/2026); a tabela ainda mostra cota de mensagens.
+ const s=String(text||'').replace(/\r\n/g,'\n').replace(/assistente de IA:\s*[0-9.]+\s*mensagens\/mês/gi,'assistente de IA ilimitado');
  if(!s.startsWith('Preços e links de cadastro'))throw new Error('Formato da tabela de preços não reconhecido.');
  const sections={};
  for(const block of s.split(/\n-{4,}\n/).slice(1)){
@@ -16,7 +27,10 @@ export function parsePrices(text){
   if(!plans.length)continue;
   // Os links de cadastro ficam fora: a HELENA envia a página pela ferramenta, que registra a origem.
   const details=block.split('\n').filter(l=>!/^\s*Assinar (mensal|anual):/.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim();
-  sections[page[1]]={slug:page[1],title,plans,details};
+  // Produtos com caixa: PIX, maquininha e TEF. Sem caixa, mas com PIX na lista: só a integração PIX.
+  const payments=/\d+ caixas?\b/.test(block)?'caixa':/PIX integrado/.test(block)?'pix':'';
+  const included=details.replace(/;\s*PIX e maquininha integrados|PIX e maquininha integrados;\s*|;\s*PIX integrado( com QR Code)?|PIX integrado( com QR Code)?;\s*/g,'');
+  sections[page[1]]={slug:page[1],title,plans,payments,details:(payments?included+'\n'+(payments==='caixa'?PAYMENTS_LINE:PIX_LINE):details)+'\n'+EXTRA_COSTS_LINE};
  }
  if(Object.keys(sections).length<5)throw new Error('Tabela de preços incompleta.');
  return sections;

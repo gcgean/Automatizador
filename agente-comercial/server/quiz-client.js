@@ -66,8 +66,9 @@
   const card=el('div',{class:'card'},el('span',{class:'tag'},r.segmentName+(r.priority?' · '+r.priority:'')));
   if(r.kind==='consultor')card.append(el('h2',{},'CDS Top para o seu supermercado'),el('p',{class:'price'},r.price),el('p',{class:'muted'},r.detail));
   else if(r.plan){
-   card.append(el('h2',{},r.kind==='contador'?'O pacote indicado para você':'O plano indicado para você'),el('p',{},el('strong',{},r.plan.name)),el('p',{class:'price'},r.plan.monthly,el('small',{},r.plan.annualMonthly||r.kind==='contador'&&/^R\$/.test(r.plan.monthly)&&r.value?'/mês':'')));
-   if(r.plan.annualMonthly)card.append(el('p',{class:'muted'},'ou '+r.plan.annualMonthly+'/mês no anual ('+r.plan.annualTotal+' de uma vez'+(r.plan.saving?', '+r.plan.saving:'')+')'));
+   card.append(el('h2',{},r.kind==='contador'?'O pacote indicado para você':'O plano indicado para você'),el('p',{},el('strong',{},r.plan.name)),el('p',{class:'price'},r.plan.annualMonthly||r.plan.monthly,el('small',{},r.plan.annualMonthly?'/mês no anual':r.kind==='contador'&&/^R\$/.test(r.plan.monthly)&&r.value?'/mês':'')));
+   if(r.plan.annualMonthly)card.append(el('p',{class:'muted'},r.plan.annualTotal+' de uma vez, ou '+r.plan.monthly+'/mês no plano mensal'),el('p',{class:'cert'},'+ certificado digital A1 grátis no anual'));
+   if(r.plan.annualSaving)card.append(el('p',{class:'save'},'Economize ',el('strong',{},r.plan.annualSaving),' por ano no anual'));
    if(r.plan.limits)card.append(el('p',{class:'muted'},r.plan.limits));
    if(r.plan.detail)card.append(el('p',{class:'muted'},r.plan.detail));
   }else card.append(el('h2',{},'A solução para o seu negócio'),el('p',{},'Veja os planos e valores atuais na página.'));
