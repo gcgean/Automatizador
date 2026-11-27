@@ -9,6 +9,7 @@ import crypto from 'node:crypto';
 import {decryptSecret} from './secrets.js';
 import {createProvider} from './llm.js';
 import {WANTS_SQL} from './telegram-alerts.js';
+import {quizFunnel} from './quiz.js';
 
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const HOUR=3600000,DAY=24*HOUR;
@@ -99,7 +100,7 @@ export class DailyBrief{
  async retrospective(conns,from,to){
   const rows=(await this.pool.query(`WITH novos AS (SELECT connection_id,phone FROM messages m WHERE connection_id=ANY($1) AND direction='in' AND occurred_at>=$2 AND occurred_at<$3 GROUP BY 1,2
      HAVING NOT EXISTS(SELECT 1 FROM messages p WHERE p.connection_id=m.connection_id AND p.phone=m.phone AND p.occurred_at<$2))
-   SELECT coalesce(nullif(l.data->'anuncio'->>'headline',''),'Sem anúncio identificado') AS ad,coalesce(nullif(l.data->>'produtos_interesse',''),'Não informado') AS product,
+   SELECT coalesce('Quiz · '||nullif(l.data->'quiz'->>'segmento',''),nullif(l.data->'anuncio'->>'headline',''),'Sem anúncio identificado') AS ad,coalesce(nullif(l.data->>'produtos_interesse',''),'Não informado') AS product,
     EXISTS(SELECT 1 FROM agenda_bookings b WHERE b.connection_id=n.connection_id AND b.phone=n.phone AND b.status='confirmed') AS presented,
     s.won,s.value
    FROM novos n JOIN leads l USING(connection_id,phone)
@@ -107,7 +108,7 @@ export class DailyBrief{
   const group=key=>{const m=new Map();for(const r of rows){const g=m.get(r[key])||{name:r[key],contacts:0,presentations:0,won:0,value:0};g.contacts++;if(r.presented)g.presentations++;if(r.won){g.won++;g.value+=Number(r.value||0);}m.set(r[key],g);}
    return [...m.values()].sort((a,b)=>b.won-a.won||b.value-a.value||b.contacts-a.contacts).slice(0,8);};
   const totals=rows.reduce((t,r)=>({contacts:t.contacts+1,presentations:t.presentations+(r.presented?1:0),won:t.won+(r.won?1:0),value:t.value+(r.won?Number(r.value||0):0)}),{contacts:0,presentations:0,won:0,value:0});
-  return {from:from.toISOString(),to:to.toISOString(),totals,ads:group('ad'),products:group('product')};
+  return {from:from.toISOString(),to:to.toISOString(),totals,ads:group('ad'),products:group('product'),quiz:await quizFunnel(this.pool,conns,from,to)};
  }
 
  // ---------- fila "Para aprovar" ----------

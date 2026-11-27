@@ -48,6 +48,9 @@ export function loadConfig(env = process.env) {
     scriptFile: path.resolve(get('ROTEIRO_FILE', path.join(here, 'roteiro-comercial.md'))),
     // Tabela oficial de preços Command lida pela HELENA; COMMAND_PRICES_URL=off desliga.
     pricesUrl: get('COMMAND_PRICES_URL', 'https://commandweb.net/precos.txt') === 'off' ? '' : get('COMMAND_PRICES_URL', 'https://commandweb.net/precos.txt'),
+    // Quiz público (/quiz/<segmento>): conexão cujo WhatsApp recebe o cliente e pixel da Meta (off desliga).
+    quizConnectionId: get('COMMAND_QUIZ_CONNECTION', 'default'),
+    quizPixelId: get('COMMAND_QUIZ_PIXEL', '1034981674877333') === 'off' ? '' : get('COMMAND_QUIZ_PIXEL', '1034981674877333'),
   };
 }
 

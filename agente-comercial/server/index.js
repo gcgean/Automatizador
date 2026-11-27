@@ -93,6 +93,19 @@ export function createApp({config, agent, store:rootStore, inbox:baseInbox, auth
       }
 
       if(req.method==='GET'&&url.pathname==='/commercial-page.js'){const script=await fsPromises.readFile(new URL('./commercial-page-client.js',import.meta.url));res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff'});return res.end(script);}
+      // Quiz público das páginas de anúncio: /quiz (geral) e /quiz/<segmento>.
+      if(req.method==='GET'&&url.pathname==='/quiz.js'){const script=await fsPromises.readFile(new URL('./quiz-client.js',import.meta.url));res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'no-cache'});return res.end(script);}
+      const quizPage=url.pathname.match(/^\/quiz(?:\/([a-z][a-z0-9-]{0,49}))?\/?$/);
+      if(quizPage&&growth?.quiz&&(['respostas','clique'].includes(quizPage[1])?req.method==='POST':req.method==='GET')){
+       if(req.method==='POST'){
+        if(req.headers['sec-fetch-site']==='cross-site'||req.headers.origin&&req.headers.origin!==new URL(config.publicUrl).origin)return send(res,403,'Origem inválida.');
+        const body=JSON.parse((await readBody(req,4096)).toString('utf8'));
+        return send(res,200,quizPage[1]==='respostas'?await growth.quiz.submit(body):await growth.quiz.click(body));
+       }
+       const html=await growth.quiz.page(quizPage[1]||'');
+       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self' https://connect.facebook.net; style-src 'unsafe-inline'; img-src 'self' https://www.facebook.com; connect-src 'self' https://www.facebook.com https://connect.facebook.net; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'Referrer-Policy':'strict-origin-when-cross-origin','X-Content-Type-Options':'nosniff','Cache-Control':'no-cache'});
+       return res.end(html);
+      }
       const commercialPage=url.pathname.match(/^\/conhecer\/([a-zA-Z0-9-]{1,80})\/([a-z][a-z0-9-]{0,49})(\/events)?$/);
       if(commercialPage&&growth){
        if(commercialPage[3]&&req.method==='POST'){

@@ -1,5 +1,6 @@
 import {OFFICIAL_COMMAND_PAGES,COMMAND_LINK_GUIDANCE,COMMAND_SEGMENT_GUIDANCE,PREVIOUS_OFFICIAL_CONDITIONS} from './official-commercial-pages.js';
 import {CommandPrices} from './command-prices.js';
+import {CommercialQuiz} from './quiz.js';
 export {PRICES_TOOL} from './command-prices.js';
 import {LEAD_NURTURING_GUIDANCE} from './lead-nurturing.js';
 import {commercialContent} from './commercial-page-content.js';
@@ -39,7 +40,7 @@ export function prefersProductTrial(text){
  return /\b(?:testar|teste|experimentar|link|acessar o sistema|acesso ao sistema|conhecer o sistema|quero conhecer|como funciona|ver o sistema)\b/.test(s);
 }
 export class CommercialGrowth{
- constructor(store,config,{fetchImpl=fetch,now=()=>new Date(),pricesFetch=fetchImpl}={}){this.store=store;this.config=config;this.fetch=fetchImpl;this.now=now;this.prices=new CommandPrices(store.pool,{url:config.pricesUrl,fetchImpl:pricesFetch,now});}
+ constructor(store,config,{fetchImpl=fetch,now=()=>new Date(),pricesFetch=fetchImpl}={}){this.store=store;this.config=config;this.fetch=fetchImpl;this.now=now;this.prices=new CommandPrices(store.pool,{url:config.pricesUrl,fetchImpl:pricesFetch,now});this.quiz=new CommercialQuiz(store,this,config,{now});}
  bind(registry){this.registry=registry;}
  async init(){
   await initTelegramAlerts(this.store.pool);
@@ -52,6 +53,7 @@ export class CommercialGrowth{
   // Atualiza condições e primeiro passo das páginas oficiais que ainda têm o texto gravado por versões anteriores; edições do administrador ficam.
   for(const [pid,page] of Object.entries(OFFICIAL_COMMAND_PAGES).filter(([pid])=>pid!=='contador'))await this.store.pool.query("UPDATE commercial_products p SET data=p.data||$1::jsonb,version=p.version+1,updated_at=now() FROM whatsapp_connections c WHERE c.id=p.connection_id AND c.company_id='default' AND p.id=$2 AND p.data->>'salesUrl'=$3 AND p.data->>'conditions'=ANY($4::text[])",[JSON.stringify({conditions:page.conditions,firstStep:page.firstStep,trialConfirmed:false}),pid,page.salesUrl,PREVIOUS_OFFICIAL_CONDITIONS]);
   await this.prices.init();
+  await this.quiz.init();
  }
  async assertConnection(user,id){const c=await this.store.getConnection(id);if(!c||c.company_id!==user.company_id||user.role!=='admin'&&!user.connections.includes(id))throw fail('Conexão indisponível.',403);return c;}
  async priceDetails(id,input){return this.prices.details(await this.products(id),input?.produto);}
@@ -130,13 +132,14 @@ export class CommercialGrowth{
  }
  // Lead recebeu link de produto: em horário comercial, avisa os vendedores (Telegram e sino) para puxarem conversa.
  // Com responsável, só ele; sem responsável, os vendedores cadastrados no Telegram. Um aviso por lead a cada hora.
- async notifyLinkSent(id,phone){
+ async notifyLinkSent(id,phone,kind='link_sent'){
   const c=await this.store.getConnection(id);if(!c?.enabled||!c.company_active)return;
   if(!businessOpen({...(await this.registry?.routing?.settings(c.company_id)||{}),enabled:true},this.now()))return;
   const lead=await this.store.scope(id).getLead(phone);if(!lead||lead.optedOut||lead.conversationClosed||['ganho','perdido'].includes(lead.resultado))return;
-  if((await this.store.pool.query("SELECT 1 FROM user_notifications WHERE connection_id=$1 AND phone=$2 AND kind='link_sent' AND created_at>now()-interval '1 hour'",[id,phone])).rowCount)return;
-  const users=lead.assignedUserId?[lead.assignedUserId]:(await this.store.pool.query("SELECT r.user_id FROM commercial_telegram_recipients r JOIN users u ON u.id=r.user_id AND u.active WHERE r.company_id=$1 AND "+WANTS_SQL("'link_sent'"),[c.company_id])).rows.map(r=>r.user_id);
-  for(const u of users)await this.store.pool.query("INSERT INTO user_notifications(id,user_id,company_id,connection_id,phone,kind) VALUES($1,$2,$3,$4,$5,'link_sent')",[crypto.randomUUID(),u,c.company_id,id,phone]);
+  // Um aviso por lead a cada hora: quem veio do quiz já avisou, o link enviado logo depois não repete.
+  if((await this.store.pool.query("SELECT 1 FROM user_notifications WHERE connection_id=$1 AND phone=$2 AND kind IN ('link_sent','quiz_lead') AND created_at>now()-interval '1 hour'",[id,phone])).rowCount)return;
+  const users=lead.assignedUserId?[lead.assignedUserId]:(await this.store.pool.query("SELECT r.user_id FROM commercial_telegram_recipients r JOIN users u ON u.id=r.user_id AND u.active WHERE r.company_id=$1 AND "+WANTS_SQL("'"+kind+"'"),[c.company_id])).rows.map(r=>r.user_id);
+  for(const u of users)await this.store.pool.query("INSERT INTO user_notifications(id,user_id,company_id,connection_id,phone,kind) VALUES($1,$2,$3,$4,$5,$6)",[crypto.randomUUID(),u,c.company_id,id,phone,kind]);
  }
  async redirect(token){
   if(!uuid(token))throw fail('Link inválido.',404);const row=(await this.store.pool.query('SELECT l.*,p.data,c.enabled,c.company_id,e.active FROM commercial_links l JOIN commercial_products p ON p.connection_id=l.connection_id AND p.id=l.product_id JOIN whatsapp_connections c ON c.id=l.connection_id JOIN companies e ON e.id=c.company_id WHERE l.id=$1 AND l.expires_at>now()',[token])).rows[0];
