@@ -3,7 +3,7 @@ import {consultativeLead} from './lead-nurturing.js';
 import {prefersProductTrial} from './commercial-growth.js';
 import {splitLinks} from './message-split.js';
 import {DEMONSTRATION_TOOL} from './demonstrations.js';
-import {immediateSalesIntent,PRODUCT_LINK_TOOL} from './commercial-growth.js';
+import {immediateSalesIntent,PRODUCT_LINK_TOOL,PRICES_TOOL} from './commercial-growth.js';
 import {sectorRoutingContext,routeSector} from './sector-routing.js';
 import {isAutomaticReply} from './automatic-reply.js';
 import {SALES_GUIDANCE,advertisingContext} from './sales-guidance.js';
@@ -296,7 +296,7 @@ export class SalesAgent {
     const currentMedia=turn.transcribed?'\nMENSAGEM ATUAL: foi recebida em áudio/vídeo e TRANSCRITA COM SUCESSO. O conteúdo da última mensagem do usuário é a transcrição. Responda ao conteúdo transcrito; não peça que o cliente o repita em texto.':'';
     const sectorRouting=await sectorRoutingContext(this.store);
     const system = await this.getSystem()+(this.growth?await this.growth.instructions(this.store.connectionId):'')+(this.demonstrations?await this.demonstrations.instructions(this.store.connectionId):'')+(sectorRouting?.instructions||'')+mediaInstructions+currentMedia+(agendaEnabled?await this.agenda.instructions(this.store.connectionId):'')+(crmEnabled?await this.crm.instructions(this.store.connectionId):'')+(closeEnabled?await closureInstructions(this.store.pool,this.store.connectionId)+DISCARD_INSTRUCTIONS+(this.growth?PAGE_REQUEST_INSTRUCTIONS:''):'')+SOCIAL_LINK_INSTRUCTIONS+(agendaEnabled&&this.reminders&&(await this.reminders.settings(this.store.connectionId).catch(()=>null))?.enabled?REMINDER_INSTRUCTIONS:'')+(this.config.channel==='instagram'?INSTAGRAM_CHANNEL:'')+(closeEnabled?TECHNICAL_SUPPORT_INSTRUCTIONS:'');
-    const tools=[...TOOLS,...(this.demonstrations?[DEMONSTRATION_TOOL]:[]),...(this.growth?[PRODUCT_LINK_TOOL]:[]),...(sectorRouting?[sectorRouting.tool]:[]),...(agendaEnabled?[AGENDA_TOOL]:[]),...(crmEnabled?[CRM_TOOL]:[]),...(closeEnabled?[CLOSE_TOOL,DISCARD_TOOL,...(this.growth?[PAGE_REQUEST_TOOL]:[]),TECHNICAL_SUPPORT_TOOL]:[])];
+    const tools=[...TOOLS,...(this.demonstrations?[DEMONSTRATION_TOOL]:[]),...(this.growth?[PRODUCT_LINK_TOOL,PRICES_TOOL]:[]),...(sectorRouting?[sectorRouting.tool]:[]),...(agendaEnabled?[AGENDA_TOOL]:[]),...(crmEnabled?[CRM_TOOL]:[]),...(closeEnabled?[CLOSE_TOOL,DISCARD_TOOL,...(this.growth?[PAGE_REQUEST_TOOL]:[]),TECHNICAL_SUPPORT_TOOL]:[])];
     for (let round = 0; round < 6; round++) {
       if(Object.hasOwn(turn,'controlBefore')&&(await this.store.listLeads())[from]?.humanControlId!==turn.controlBefore)return null;
       const result = await provider.complete({system, tools, messages});
@@ -332,6 +332,7 @@ export class SalesAgent {
     if(this.growth&&(name==='consultar_horarios_apresentacao'||name==='encaminhar_para_vendedor'&&input.tipo==='apresentacao')&&prefersProductTrial(turn.text)&&!consultativeLead(await this.store.getLead(from),turn.text))return this.growth.productLink(this.store.connectionId,from,{produto:null});
     if(name==='solicitar_suporte_tecnico')return {supportRequest:await requestTechnicalSupport(this.store,from,{reason:input.reason,text:turn.text,messageId:turn.id,controlBefore:turn.controlBefore})};
     if(name==='buscar_demonstracao'){if(!this.demonstrations)throw new Error('Biblioteca indisponível.');return this.demonstrations.findForLead(this.store.connectionId,from,input,turn);}
+    if(name==='consultar_precos'){if(!this.growth)throw new Error('Catálogo indisponível.');return this.growth.priceDetails(this.store.connectionId,input);}
     if(name==='obter_link_produto'){if(!this.growth)throw new Error('Catálogo indisponível.');return this.growth.productLink(this.store.connectionId,from,input);}
     if(name==='direcionar_setor')return routeSector(this.store,from,input,turn);
     if(name==='identificar_interacao_comercial'){if(!this.crm)throw new Error('CRM indisponível.');return this.crm.qualify(this.store.connectionId,from,input,turn);}

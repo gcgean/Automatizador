@@ -46,6 +46,8 @@ export function loadConfig(env = process.env) {
     aiProvider: get('AI_PROVIDER', 'claude'),
     dataDir: path.resolve(get('DATA_DIR', path.join(here, 'data'))),
     scriptFile: path.resolve(get('ROTEIRO_FILE', path.join(here, 'roteiro-comercial.md'))),
+    // Tabela oficial de preços Command lida pela HELENA; COMMAND_PRICES_URL=off desliga.
+    pricesUrl: get('COMMAND_PRICES_URL', 'https://commandweb.net/precos.txt') === 'off' ? '' : get('COMMAND_PRICES_URL', 'https://commandweb.net/precos.txt'),
   };
 }
 

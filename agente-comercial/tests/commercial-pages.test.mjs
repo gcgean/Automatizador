@@ -13,8 +13,10 @@ import {createApp} from '../server/index.js';
 
 test('páginas específicas têm conteúdo por necessidade, condições e destinos seguros',()=>{
  const headlines=new Set();
- for(const p of PRODUCT_SEEDS){const content=commercialContent(p),html=commercialPage({product:p,companyName:p.family==='cilos'?'Cilos':'Command System',phone:'5511999900000'});headlines.add(content.headline);assert.equal(content.focus.length,3);assert.ok(html.includes(content.headline));assert.match(html,/EXEMPLO ILUSTRATIVO/);assert.match(html,/data-focus=/);assert.equal(html.includes('>Começar teste<'),!!p.trialConfirmed,p.id);}
- assert.equal(headlines.size,PRODUCT_SEEDS.length);
+ let own=0;
+ // Páginas de segmento (26/11) só existem no commandweb.net: o link vai direto para lá, sem página própria curada.
+ for(const p of PRODUCT_SEEDS){const content=commercialContent(p);if(content.focus.length===1){assert.ok(Object.hasOwn(OFFICIAL_COMMAND_PAGES,p.id),p.id);continue;}own++;const html=commercialPage({product:p,companyName:p.family==='cilos'?'Cilos':'Command System',phone:'5511999900000'});headlines.add(content.headline);assert.equal(content.focus.length,3);assert.ok(html.includes(content.headline));assert.match(html,/EXEMPLO ILUSTRATIVO/);assert.match(html,/data-focus=/);assert.equal(html.includes('>Começar teste<'),!!p.trialConfirmed,p.id);}
+ assert.equal(headlines.size,own);
  const hostile={id:'nfe',name:'<script>bad()</script>',benefit:'<img onerror="bad()">',trialConfirmed:true,trialUrl:'javascript:bad()',salesUrl:'javascript:bad()'};
  const html=commercialPage({product:hostile,companyName:'Empresa <teste>',phone:'invalid',curated:false,focusId:'<script>bad()</script>'});assert.ok(!html.includes('<script>bad()'));assert.ok(!html.includes('href="javascript:'));assert.match(html,/Empresa &lt;teste&gt;/);assert.ok(!html.includes('Cadastros de clientes e produtos'));assert.ok(!html.includes('NF-e no navegador'));
 });
