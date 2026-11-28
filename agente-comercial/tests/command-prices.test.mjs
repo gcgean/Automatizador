@@ -27,8 +27,8 @@ test('tabela oficial: lê planos e detalhes sem os links de cadastro e recusa fo
  assert.equal(slugOf('https://commandweb.net/loja-de-celulares'),'loja-de-celulares');assert.equal(slugOf('https://frotas.cilos.com.br/'),'');
 });
 
-test('catálogo: 27 páginas oficiais, cada uma com produto, e só condições antigas são migradas',()=>{
- assert.equal(Object.keys(OFFICIAL_COMMAND_PAGES).length,27);
+test('catálogo: 31 páginas oficiais, cada uma com produto, e só condições antigas são migradas',()=>{
+ assert.equal(Object.keys(OFFICIAL_COMMAND_PAGES).length,31);
  for(const id of Object.keys(OFFICIAL_COMMAND_PAGES))assert.ok(PRODUCT_SEEDS.some(p=>p.id===id&&p.family==='command'&&p.salesUrl===OFFICIAL_COMMAND_PAGES[id].salesUrl),id);
  assert.ok(!PREVIOUS_OFFICIAL_CONDITIONS.includes(OFFICIAL_COMMAND_PAGES.oficina.conditions));
  assert.match(OFFICIAL_COMMAND_PAGES.supermercado.conditions,/Sem teste nem cadastro/);assert.equal(OFFICIAL_COMMAND_PAGES.supermercado.trialConfirmed,false);
@@ -50,7 +50,7 @@ test('preços na HELENA: tabela fresca, cópia gravada quando o site falha e sil
   await store.pool.query('INSERT INTO commercial_products(connection_id,id,data) VALUES($1,$2,$3),($1,$4,$5)',['default','oficina',{...PRODUCT_SEEDS.find(p=>p.id==='oficina'),conditions:old,enabled:true},'pdv',{...PRODUCT_SEEDS.find(p=>p.id==='pdv'),conditions:'Texto do administrador',enabled:true}]);
   await first.init();await first.prices.pending;
   const products=await first.products('default');
-  assert.equal(products.filter(p=>p.officialSalesPage).length,27);
+  assert.equal(products.filter(p=>p.officialSalesPage).length,31);
   assert.equal(products.find(p=>p.id==='oficina').conditions,OFFICIAL_COMMAND_PAGES.oficina.conditions);
   assert.equal(products.find(p=>p.id==='pdv').conditions,'Texto do administrador');
   let text=await first.instructions('default');

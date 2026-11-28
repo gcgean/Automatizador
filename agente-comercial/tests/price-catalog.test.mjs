@@ -27,7 +27,7 @@ test('catálogo de preços: todas as páginas oficiais, links do quiz, especiais
  assert.equal(c.items.find(i=>i.id==='contador').plans[0].monthly,'R$ 199,90');
  assert.match(c.items.find(i=>i.id==='supermercado').plans[0].monthly,/299,90/);
  assert.equal(c.fetchedAt,at.toISOString());assert.equal(c.stale,false);assert.equal(c.generalQuiz,'https://sales.example.com/quiz');
- assert.ok(c.unavailable.some(u=>u.name==='Padaria'));
+ assert.ok(c.unavailable.some(u=>u.name==='Farmácia'));
  const old=priceCatalog({current:()=>null},'https://sales.example.com');
  assert.equal(old.stale,true);assert.ok(old.items.find(i=>i.id==='oficina').missing);
 });

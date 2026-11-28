@@ -5,7 +5,7 @@ import {slugOf,PAYMENT_OPTIONS} from './command-prices.js';
 import {QUIZ_SEGMENTS,QUIZ_BLOCKED,CONTADOR_PACKS} from './quiz-segments.js';
 
 export const CATALOG_GROUPS=[
- {id:'segmentos',label:'Segmentos',ids:['loja-de-celulares','loja-de-informatica','oficina','petshop','otica','material-de-construcao','loja-de-moveis','deposito-de-bebidas','agropecuaria','papelaria','loja-de-utilidades','perfumaria','distribuidora','prestacao-de-servicos','energia-solar','produtor-rural']},
+ {id:'segmentos',label:'Segmentos',ids:['loja-de-celulares','loja-de-informatica','oficina','petshop','otica','material-de-construcao','loja-de-moveis','deposito-de-bebidas','agropecuaria','papelaria','loja-de-utilidades','perfumaria','distribuidora','prestacao-de-servicos','energia-solar','produtor-rural','loja-de-roupas','mercadinho','autopecas','industria']},
  {id:'notas',label:'Notas fiscais',ids:['nfe','nfse','nfce','cte','mdfe']},
  {id:'gestao',label:'Gestão',ids:['erp','pdv','estoque','financeiro']},
  {id:'especiais',label:'Contador e supermercado',ids:['contador','supermercado']},

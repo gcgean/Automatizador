@@ -28,6 +28,10 @@ export const QUIZ_SEGMENTS={
  distribuidora:segment('Distribuidora','Descubra o plano certo para a sua distribuidora','Pedido com bloqueio do a prazo','Carteira de clientes por vendedor e rotas','Separação conferida e romaneio'),
  'prestacao-de-servicos':segment('Prestação de serviços','Descubra o plano certo para a sua empresa de serviços','Orçamento e ordem de serviço','OS faturada com NFS-e','Contratos com cobrança mensal'),
  'energia-solar':segment('Energia solar','Descubra o plano certo para a sua empresa de energia solar','Orçamento do projeto com material e serviço','OS da instalação','NFS-e do serviço'),
+ 'loja-de-roupas':segment('Loja de roupas e calçados','Descubra o plano certo para a sua loja de roupas','Grade de tamanho e cor com o saldo de cada peça','Condicional para a cliente provar em casa','Entrada da nota distribuída na grade','Caixa rápido com NFC-e'),
+ mercadinho:segment('Mercadinho, padaria ou açougue','Descubra o plano certo para o seu mercadinho','Ler a etiqueta da balança no caixa','Lote e validade dos produtos','Fiado para o cliente cadastrado','Ficha técnica e produção da padaria'),
+ autopecas:segment('Autopeças','Descubra o plano certo para a sua autopeças','Achar a peça pelo veículo (marca, modelo e ano)','Ver os similares com o saldo de cada um','Orçamento que vira venda no caixa','Pedidos e entregas para oficinas'),
+ industria:segment('Indústria ou fábrica','Descubra o plano certo para a sua indústria','Ordem de produção com baixa dos insumos','Saber o que falta comprar de insumo','Custo do produto pela ficha técnica','Emitir a NF-e da venda'),
  'produtor-rural':segment('Produtor rural','Descubra o plano certo para a sua produção','NF-e da venda da produção','MDF-e do transporte','Emitir pelo celular'),
  erp:segment('Gestão de loja','Descubra o plano certo para a sua loja','Vendas, estoque e financeiro juntos','Emitir nota na venda','Controlar o caixa'),
  pdv:segment('Frente de caixa','Descubra o plano certo para o seu caixa','Vender e receber rápido no caixa','Abrir e fechar o caixa conferido','Emitir a nota na venda'),
@@ -60,15 +64,9 @@ export const CONTADOR_PACKS={checked:'27/11/2026',packs:[
 
 // Ramos sem solução ainda (mapa de segmentos bloqueados): o quiz geral responde com honestidade e oferece só a conversa.
 export const QUIZ_BLOCKED={
- mercadinho:{name:'Mercadinho ou mercearia',reason:'a venda por peso com balança'},
- padaria:{name:'Padaria',reason:'a venda por peso com balança'},
- acougue:{name:'Açougue ou peixaria',reason:'a venda por peso com balança'},
- roupas:{name:'Roupas e calçados',reason:'a grade de tamanho e cor'},
- autopecas:{name:'Autopeças',reason:'a aplicação por veículo e os similares'},
  restaurante:{name:'Restaurante, bar ou lanchonete',reason:'mesas, comandas e pedidos para a cozinha'},
- industria:{name:'Indústria',reason:'a ordem de produção'},
  farmacia:{name:'Farmácia',reason:'o controle de medicamentos (SNGPC)'},
 };
 
 // Ordem dos ramos no quiz geral (o primeiro passo pergunta o ramo).
-export const QUIZ_GENERAL_ORDER=['loja-de-celulares','loja-de-informatica','oficina','petshop','otica','material-de-construcao','loja-de-moveis','deposito-de-bebidas','agropecuaria','papelaria','loja-de-utilidades','perfumaria','distribuidora','prestacao-de-servicos','energia-solar','produtor-rural','contador','supermercado','mercadinho','padaria','acougue','roupas','autopecas','restaurante','industria','farmacia','nfe','nfse','outro'];
+export const QUIZ_GENERAL_ORDER=['loja-de-celulares','loja-de-informatica','oficina','petshop','otica','material-de-construcao','loja-de-moveis','deposito-de-bebidas','agropecuaria','papelaria','loja-de-utilidades','perfumaria','distribuidora','prestacao-de-servicos','energia-solar','produtor-rural','contador','mercadinho','loja-de-roupas','autopecas','industria','supermercado','restaurante','farmacia','nfe','nfse','outro'];

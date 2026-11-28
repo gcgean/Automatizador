@@ -21,6 +21,9 @@ test('quiz: todo segmento tem página oficial e as 4 perguntas; ramos sem soluç
  }
  for(const id of Object.keys(QUIZ_BLOCKED))assert.ok(!OFFICIAL_COMMAND_PAGES[id]);
  assert.ok(generalChoices().some(o=>o.id==='outro'));
+ // Páginas novas de 28/11/2026: deixaram de ser ramo sem solução.
+ for(const id of ['loja-de-roupas','mercadinho','autopecas','industria']){assert.ok(QUIZ_SEGMENTS[id],id);assert.ok(generalChoices().some(o=>o.id===id),id);}
+ assert.deepEqual(Object.keys(QUIZ_BLOCKED).sort(),['farmacia','restaurante']);
 });
 
 test('quiz: plano pelo número de pessoas, pacote do contador, supermercado com consultor e ramo sem solução',()=>{
@@ -36,17 +39,17 @@ test('quiz: plano pelo número de pessoas, pacote do contador, supermercado com 
  r=quiz.result('contador',{prioridade:'p1',documentos:'200',hoje:'varios',quando:'mes'},{},'CQ-ABCDEF');
  assert.equal(r.plan.name,'Pacote de 200 documentos/mês');assert.equal(r.cta,'Criar conta do escritório');assert.equal(r.qualified,true);
  r=quiz.result('supermercado',{prioridade:'p1',caixas:'4-8',hoje:'sistema',quando:'agora'},{},'CQ-ABCDEF');assert.equal(r.kind,'consultor');assert.match(r.price,/299,90/);
- r=quiz.result('padaria',{},{},'CQ-ABCDEF');assert.equal(r.kind,'blocked');assert.match(r.message,/balança/);assert.equal(r.qualified,false);
+ r=quiz.result('farmacia',{},{},'CQ-ABCDEF');assert.equal(r.kind,'blocked');assert.match(r.message,/SNGPC/);assert.equal(r.qualified,false);
 });
 
 test('quiz: recusa respostas que não são do quiz',()=>{
  const quiz=new CommercialQuiz(null,fakeGrowth,{});
  assert.throws(()=>quiz.validate({quiz:'loja-de-celulares',respostas:{...answers,pessoas:'99'}}),/Responda/);
  assert.throws(()=>quiz.validate({quiz:'loja-de-celulares',respostas:{...answers,extra:'x'}}),/inválidas/);
- assert.throws(()=>quiz.validate({quiz:'padaria',respostas:{}}),/Quiz inválido/);
+ assert.throws(()=>quiz.validate({quiz:'farmacia',respostas:{}}),/Quiz inválido/);
  assert.throws(()=>quiz.validate({quiz:'geral',respostas:{ramo:'cassino'}}),/Ramo inválido/);
- const ok=quiz.validate({quiz:'geral',respostas:{ramo:'padaria'},origem:{utm_source:'meta',fbclid:'abc.123',evil:'x',utm_term:'<script>'}});
- assert.equal(ok.segment,'padaria');assert.deepEqual(ok.origin,{utm_source:'meta',fbclid:'abc.123'});
+ const ok=quiz.validate({quiz:'geral',respostas:{ramo:'farmacia'},origem:{utm_source:'meta',fbclid:'abc.123',evil:'x',utm_term:'<script>'}});
+ assert.equal(ok.segment,'farmacia');assert.deepEqual(ok.origin,{utm_source:'meta',fbclid:'abc.123'});
 });
 
 test('quiz no banco: resposta, clique, código na conversa e funil',{skip:!process.env.TEST_DATABASE_URL},async()=>{
@@ -59,7 +62,7 @@ test('quiz no banco: resposta, clique, código na conversa e funil',{skip:!proce
   const html=await growth.quiz.page('loja-de-celulares');
   assert.match(html,/data-pixel="1034981674877333"/);assert.match(html,/Descubra o plano certo para a sua loja de celulares/);
   assert.ok(!/<script>(?!\s*$)/.test(html.replace(/<script type="application\/json"[^>]*>[\s\S]*?<\/script>/,'')),'sem script inline');
-  await assert.rejects(growth.quiz.page('padaria'),/não encontrado/);
+  await assert.rejects(growth.quiz.page('farmacia'),/não encontrado/);
   const out=await growth.quiz.submit({quiz:'loja-de-celulares',respostas:answers,origem:{utm_campaign:'nov'}});
   assert.match(out.code,/^CQ-[A-HJ-NP-Z2-9]{6}$/);assert.equal(out.result.plan.name,'Assistência Profissional');
   assert.ok(out.whatsapp.startsWith('https://wa.me/5588999990000?text='));const waText=decodeURIComponent(out.whatsapp.split('text=')[1]);assert.match(waText,QUIZ_CODE);
@@ -83,10 +86,10 @@ test('quiz no banco: resposta, clique, código na conversa e funil',{skip:!proce
   const tags=(await store.pool.query("SELECT t.name,l.source FROM lead_tags l JOIN contact_tags t ON t.id=l.tag_id WHERE l.phone=$1",[phone])).rows;assert.deepEqual(tags,[{name:'Veio do quiz',source:'quiz'}]);
   // Outro número não toma o código; sem código, nada muda.
   assert.equal(await growth.quiz.claim('default','5588933334444',waText),'');assert.equal(await growth.quiz.claim('default',phone,'oi'),'');
-  await growth.quiz.submit({quiz:'geral',respostas:{ramo:'padaria'}});
+  await growth.quiz.submit({quiz:'geral',respostas:{ramo:'farmacia'}});
   const funnel=await quizFunnel(store.pool,['default'],new Date(Date.now()-3600000),new Date(Date.now()+60000));
   assert.deepEqual(funnel.find(f=>f.name==='Loja de celulares'),{name:'Loja de celulares',completed:1,qualified:1,trial:0,whatsapp:1,contacts:1});
   assert.equal(funnel.find(f=>f.name==='Escritório de contabilidade').contacts,1);
-  assert.equal(funnel.find(f=>f.name==='Padaria').qualified,0);
+  assert.equal(funnel.find(f=>f.name==='Farmácia').qualified,0);
  }finally{await store.close?.();await db.query('DROP SCHEMA '+schema+' CASCADE');await db.end();}
 });

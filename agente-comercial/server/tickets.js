@@ -11,9 +11,12 @@ export async function listAttendances(store,user){
  FROM service_tickets t LEFT JOIN departments d ON d.id=t.department_id
  LEFT JOIN LATERAL(SELECT data,occurred_at FROM messages WHERE ticket_id=t.id AND COALESCE(data->>'state','')<>'internal' ORDER BY occurred_at DESC,id DESC LIMIT 1) m ON true
  WHERE t.connection_id=$1 AND (m.occurred_at IS NOT NULL OR t.snapshot ? 'conversationReopenedAt' OR EXISTS(SELECT 1 FROM ticket_receipts r WHERE r.ticket_id=t.id)) ORDER BY COALESCE(t.closed_at,m.occurred_at,t.opened_at) DESC,t.id DESC`,[store.connectionId]);
+ // Contatos que a cadência ainda está acompanhando (aguardando a próxima tentativa ou a resposta da última).
+ const cadence=new Map((await store.pool.query(`SELECT q.phone,q.status,q.attempts,q.next_at,s.max_attempts FROM cadence_queue q JOIN cadence_settings s ON s.connection_id=q.connection_id
+ WHERE q.connection_id=$1 AND s.enabled AND q.status IN ('waiting','queued','awaiting_response','awaiting_delivery')`,[store.connectionId])).rows.map(c=>[c.phone,{attempts:c.attempts,maxAttempts:c.max_attempts,nextAt:c.status==='waiting'?c.next_at:null}]));
  return rows.filter(t=>canSeeLead(user,leads[t.phone])&&canSeeLead(user,t.snapshot)).map(t=>{
   const current=String(leads[t.phone]?.ticketId)===String(t.id),lead=current?leads[t.phone]:t.snapshot;
-  return {...lead,telefone:t.phone,connectionId:store.connectionId,ticketId:t.id,currentTicket:current,conversationClosed:!!t.closed_at,
+  return {...lead,telefone:t.phone,connectionId:store.connectionId,ticketId:t.id,currentTicket:current,conversationClosed:!!t.closed_at,cadence:current&&!t.closed_at&&cadence.get(t.phone)||false,
    ticketOpenedAt:t.opened_at,ticketClosedAt:t.closed_at,departmentName:t.department_name,assignedUserId:t.assigned_user_id||false,departmentId:t.department_id||false,
    lastMessageAt:t.last_at,lastMessage:t.last_message?.text,lastMessageDirection:t.last_message?.direction,lastMessageActor:t.last_message?.actor,pendingReplyCount:t.closed_at?0:t.pending};
  });

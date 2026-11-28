@@ -24,6 +24,14 @@ test('chamados independentes, duplicatas, mensagens atrasadas e transferências 
   const messages=await store.getEvents(phone);assert.notEqual(messages.find(m=>m.id==='first').ticketId,messages.find(m=>m.id==='new').ticketId);
   await store.updateLead('5511000000000',{nome:'Contato importado sem atendimento'});
   const attendances=await listAttendances(store,{role:'admin'});assert.equal(attendances.length,2);assert.equal(attendances.filter(t=>t.conversationClosed).length,1);assert.equal(attendances.filter(t=>!t.conversationClosed).length,1);assert.equal(attendances.find(t=>t.conversationClosed).assignedUserId,b.id);assert.equal(attendances.find(t=>!t.conversationClosed).lastMessage,'Segundo assunto');assert.equal((await listAttendances(store,{...a,role:'operator',departmentIds:[support.id]})).length,1);
+  assert.equal(attendances.every(t=>t.cadence===false),true);
+  // Cadência ligada com o contato na fila: só o chamado aberto mostra; desligada, some do card.
+  await root.pool.query("INSERT INTO cadence_settings(connection_id,enabled,max_attempts) VALUES('default',true,5)");
+  await root.pool.query("INSERT INTO cadence_queue(connection_id,phone,cycle_id,inbound_id,question,status,attempts,next_at,preferred_time) VALUES('default',$1,$2,'new','Dúvida','waiting',2,now()+interval '1 day','10:00')",[phone,crypto.randomUUID()]);
+  const withCadence=await listAttendances(store,{role:'admin'});assert.equal(withCadence.find(t=>t.conversationClosed).cadence,false);
+  const active=withCadence.find(t=>!t.conversationClosed).cadence;assert.equal(active.attempts,2);assert.equal(active.maxAttempts,5);assert.ok(active.nextAt);assert.ok(withCadence.find(t=>!t.conversationClosed).ticketOpenedAt);
+  await root.pool.query("UPDATE cadence_queue SET status='awaiting_response' WHERE phone=$1",[phone]);assert.equal((await listAttendances(store,{role:'admin'})).find(t=>!t.conversationClosed).cadence.nextAt,null);
+  await root.pool.query("UPDATE cadence_settings SET enabled=false WHERE connection_id='default'");assert.equal((await listAttendances(store,{role:'admin'})).every(t=>t.cadence===false),true);
   await setConversationClosed(store,phone,true,a);await store.transaction(tx=>acceptTicketMessage(tx,phone,'new',new Date().toISOString()));assert.equal((await store.getLead(phone)).conversationClosed,true);
   await root.init();assert.equal((await ticketHistory(store,phone)).length,2);
   await assert.rejects(saveDepartment(root,'default',{name:'Invalid',users:[crypto.randomUUID()],connections:['default']}),/desta empresa/);
