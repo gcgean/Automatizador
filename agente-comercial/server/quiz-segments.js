@@ -60,7 +60,7 @@ export const CONTADOR_PACKS={checked:'27/11/2026',packs:[
  {name:'Pacote de 200 documentos/mês',monthly:'R$ 279,90',value:279.9,detail:'R$ 1,40 por documento; extra a R$ 1,40.'},
  {name:'Pacote de 300 documentos/mês',monthly:'R$ 359,90',value:359.9,detail:'R$ 1,20 por documento; extra a R$ 1,20.'}],
  avulso:{name:'Avulso, sem mensalidade',monthly:'NFS-e R$ 2,00 por nota',value:0,detail:'NF-e e CT-e R$ 29,90 por nota. Cadastro grátis.'},
- included:['Clientes ilimitados, sem custo por empresa','NF-e, NFS-e, CT-e e MDF-e (MDF-e sem custo)','Login para o cliente emitir a própria nota','Sem fidelidade']};
+ included:['Clientes ilimitados, sem custo por empresa','NF-e, NFS-e, CT-e, MDF-e e CIOT (MDF-e sem custo)','Login para o cliente emitir a própria nota','Sem fidelidade']};
 
 // Ramos sem solução ainda (mapa de segmentos bloqueados): o quiz geral responde com honestidade e oferece só a conversa.
 export const QUIZ_BLOCKED={
