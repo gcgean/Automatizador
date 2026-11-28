@@ -74,3 +74,5 @@ Permanecem pendentes: execução completa dos fluxos de aprovação, alertas e c
 Nenhum dado de cliente, credencial ou token faz parte desta ficha.
 
 Revisão semanal de 20/11/2026: planos e detalhes PayCore reconferidos, mantendo Essencial R$ 29,90/mês (3 veículos/1 usuário), Profissional R$ 49,90/mês (10/3) e Avançado R$ 99,90/mês (30/10). Recursos de 13/17/23 itens e trial de 7 dias permanecem. WhatsApp adicional R$ 29,00 e IA por crédito, sem preço monetário de crédito informado. Página pública mantém teste de 7 dias sem cartão. Nenhuma nova condição foi presumida.
+
+Revisão de 27/11/2026: catálogo ativo mantém Essencial R$ 29,90/mês (3 veículos/1 usuário), Profissional R$ 49,90 (10/3), Avançado R$ 99,90 (30/10); 13/17/23 recursos. Detalhes PayCore do Avançado mostram 7 dias de trial; página pública mantém 7 dias sem cartão. Sem operação de frota, contratação ou nova condição presumida. Valores de WhatsApp/crédito preservados da conferência anterior, sem novo preço confirmado.

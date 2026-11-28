@@ -46,3 +46,5 @@ Quando o cliente quiser conhecer, testar ou acessar o CRM, envie https://crm.cil
 Revisão de 13/11/2026: acesso autenticado, menu de configurações e área de assinatura reconferidos. Não foi encontrada tabela comercial de preços/planos nessa conta; preços e condições do teste continuam pendentes. As opções verificadas permanecem compatíveis com a ficha, sem comprovação de novas funcionalidades ou testes transacionais.
 
 Revisão semanal de 20/11/2026: acesso autenticado, módulos de configuração e área de assinatura conferidos. Não foi encontrada tabela comercial nessa conta; condições de preços/planos e do teste permanecem pendentes. Não foram realizadas transações.
+
+Revisão de 27/11/2026: aviso oficial autenticado v1.2.0, publicado em 27/11, anuncia obrigatoriedade configurável de e-mail, telefone, WhatsApp e CPF/CNPJ do lead por etapa do funil e ao ganhar/perder. A publicação descreve pedir o faltante antes da movimentação e salvar no cliente. Não foram alterados funis nem movidos negócios para testar. Configurações e assinatura conferidas; não há tabela comercial nessa conta, sem novo preço/plano/trial confirmado.
